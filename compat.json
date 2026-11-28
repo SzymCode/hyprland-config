@@ -1,0 +1,9 @@
+{
+  "channel": "conf",
+  "format": "conf",
+  "hyprland": {
+    "min_inclusive": null,
+    "max_exclusive": "0.55.0"
+  },
+  "notes": "Classic Hyprland .conf layout. Use the lua channel for Hyprland >= 0.55."
+}
