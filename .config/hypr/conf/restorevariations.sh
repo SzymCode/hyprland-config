@@ -1,12 +1,12 @@
 #!/bin/bash
 clear
-cat <<"EOF"
+cat <<'BANNER'
    ___          __
   / _ \___ ___ / /____  _______
  / , _/ -_|_-</ __/ _ \/ __/ -_)
 /_/|_|\__/___/\__/\___/_/  \__/
 
-EOF
+BANNER
 echo "You can restore to the default variations."
 echo "PLEASE NOTE: You can reactivate to a customized variation or selection in the settings script."
 echo "Your customized variation will not be overwritten or deleted."
@@ -14,26 +14,26 @@ echo "Your customized variation will not be overwritten or deleted."
 if gum confirm "Do you want to restore all variations to the default values?"; then
     echo
 
-    echo "source = ~/.config/hypr/conf/keybindings/default.conf" >~/.config/hypr/conf/keybinding.conf
-    echo "Hyprland keybinding.conf restored!"
+    printf '%s\n' 'local name = "default.lua"' 'load_variant(name,"keybindings")' >~/.config/hypr/conf/keybinding.lua
+    echo "Hyprland keybinding.lua restored!"
 
-    echo "source = ~/.config/hypr/conf/environments/default.conf" >~/.config/hypr/conf/environment.conf
-    echo "Hyprland environment.conf restored!"
+    printf '%s\n' 'local name = "default.lua"' 'load_variant(name, "environments")' >~/.config/hypr/conf/environment.lua
+    echo "Hyprland environment.lua restored!"
 
-    echo "source = ~/.config/hypr/conf/windowrules/default.conf" >~/.config/hypr/conf/windowrule.conf
-    echo "Hyprland windowrule.conf restored!"
+    printf '%s\n' 'local name = "default.lua"' 'load_variant(name,"windowrules")' >~/.config/hypr/conf/windowrule.lua
+    echo "Hyprland windowrule.lua restored!"
 
-    echo "source = ~/.config/hypr/conf/animations/default.conf" >~/.config/hypr/conf/animation.conf
-    echo "Hyprland animation.conf restored!"
+    printf '%s\n' 'local name = "default.lua"' 'load_variant(name, "animations")' >~/.config/hypr/conf/animation.lua
+    echo "Hyprland animation.lua restored!"
 
-    echo "source = ~/.config/hypr/conf/decorations/default.conf" >~/.config/hypr/conf/decoration.conf
-    echo "Hyprland decoration.conf restored!"
+    printf '%s\n' 'local name = "default.lua"' 'load_variant(name, "decorations")' >~/.config/hypr/conf/decoration.lua
+    echo "Hyprland decoration.lua restored!"
 
-    echo "source = ~/.config/hypr/conf/windows/default.conf" >~/.config/hypr/conf/window.conf
-    echo "Hyprland window.conf restored!"
+    printf '%s\n' 'local name = "default.lua"' 'load_variant(name, "windows")' >~/.config/hypr/conf/window.lua
+    echo "Hyprland window.lua restored!"
 
-    echo "source = ~/.config/hypr/conf/monitors/default.conf" >~/.config/hypr/conf/monitor.conf
-    echo "Hyprland monitor.conf restored!"
+    printf '%s\n' 'local name = "default.lua"' 'load_variant(name, "monitors")' >~/.config/hypr/conf/monitor.lua
+    echo "Hyprland monitor.lua restored!"
 
     echo
     echo ":: Restore done!"
