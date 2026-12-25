@@ -24,9 +24,9 @@ hl.window_rule({
 })
 
 hl.window_rule({
-    name = "cursor-glass",
-    match = { class = "^(cursor)$" },
-    opacity = 0.85,
+    name = "ide-glass",
+    match = { class = "^(cursor|antigravity-ide)$" },
+    opacity = 0.95,
 })
 
 hl.window_rule({
@@ -35,4 +35,13 @@ hl.window_rule({
     float = true,
     center = true,
     size = "600 450",
+})
+
+hl.window_rule({
+    name = "grind-panel",
+    match = { class = "^(grind-panel|com.szymcode.grind-panel)$" },
+    float = true,
+    center = true,
+    size = "640 420",
+    no_anim = true,
 })

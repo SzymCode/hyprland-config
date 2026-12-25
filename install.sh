@@ -3,8 +3,11 @@ set -euo pipefail
 
 REPO_URL="https://github.com/SzymCode/hyprland-config.git"
 TMP_DIR="${HOME}/temp-hyprland-config"
-CHANNEL="${1:-}"
-VERSION="${2:-}"
+BACKUP_ROOT="${HOME}/.local/share/hyprland-config/backups"
+CHANNEL=""
+VERSION=""
+ASSUME_YES=0
+DRY_RUN=0
 
 RED="\033[0;31m"
 GREEN="\033[0;32m"
@@ -13,17 +16,78 @@ CYAN="\033[0;36m"
 RESET="\033[0m"
 
 usage() {
-    echo "Usage: $0 <lua|conf> [version]"
-    echo
-    echo "  $0 lua          # latest lua release  (Hyprland >= 0.55)"
-    echo "  $0 conf         # latest conf release (Hyprland < 0.55)"
-    echo "  $0 lua 1.0.0    # pin lua/v1.0.0"
-    echo "  $0 conf 1.0.0   # pin conf/v1.0.0"
+    cat <<EOF
+Usage: $0 <auto|lua|conf> [version] [--yes] [--dry-run]
+
+  $0 auto           # pick lua/conf from hyprctl version
+  $0 lua            # latest lua release  (Hyprland >= 0.55)
+  $0 conf           # latest conf release (Hyprland < 0.55)
+  $0 lua 1.0.0      # pin lua/v1.0.0
+  $0 conf 1.0.0     # pin conf/v1.0.0
+
+Flags:
+  --yes, -y         skip confirmation
+  --dry-run         print actions, copy nothing
+EOF
     exit 1
 }
 
-if [ "$CHANNEL" != "lua" ] && [ "$CHANNEL" != "conf" ]; then
+log() { echo -e "${CYAN}$*${RESET}"; }
+ok() { echo -e "${GREEN}$*${RESET}"; }
+warn() { echo -e "${YELLOW}$*${RESET}"; }
+err() { echo -e "${RED}$*${RESET}"; }
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        auto|lua|conf)
+            CHANNEL="$1"
+            ;;
+        --yes|-y)
+            ASSUME_YES=1
+            ;;
+        --dry-run)
+            DRY_RUN=1
+            ;;
+        -h|--help)
+            usage
+            ;;
+        *)
+            if [ -z "$VERSION" ] && [[ "$1" =~ ^v?[0-9] ]]; then
+                VERSION="$1"
+            else
+                err "Unknown argument: $1"
+                usage
+            fi
+            ;;
+    esac
+    shift
+done
+
+if [ -z "$CHANNEL" ]; then
     usage
+fi
+
+detect_channel() {
+    local raw version major minor
+    raw="$(hyprctl version 2>/dev/null | head -n 1 || true)"
+    version="$(printf '%s\n' "$raw" | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -n 1 || true)"
+    if [ -z "$version" ]; then
+        err "Could not read Hyprland version. Pass lua or conf explicitly."
+        exit 1
+    fi
+    major="${version%%.*}"
+    minor="${version#*.}"
+    minor="${minor%%.*}"
+    if [ "$major" -gt 0 ] || { [ "$major" -eq 0 ] && [ "$minor" -ge 55 ]; }; then
+        echo lua
+    else
+        echo conf
+    fi
+}
+
+if [ "$CHANNEL" = "auto" ]; then
+    CHANNEL="$(detect_channel)"
+    log "Detected channel: ${CHANNEL}"
 fi
 
 resolve_tag() {
@@ -44,41 +108,139 @@ resolve_tag() {
 TAG="$(resolve_tag)"
 
 if [ -z "$TAG" ]; then
-    echo -e "${RED}No release found for channel '${CHANNEL}'.${RESET}"
-    echo -e "${YELLOW}Check https://github.com/SzymCode/hyprland-config/releases${RESET}"
+    err "No release found for channel '${CHANNEL}'."
+    warn "Check https://github.com/SzymCode/hyprland-config/releases"
     exit 1
 fi
 
 echo
-echo -e "${CYAN}Channel:${RESET}  ${CHANNEL}"
-echo -e "${CYAN}Release:${RESET}  ${TAG}"
-echo -e "${CYAN}Target:${RESET}   ${HOME}"
+log "Channel:  ${CHANNEL}"
+log "Release:  ${TAG}"
+log "Target:   ${HOME}"
 echo
-echo -e "${CYAN}This will download the release and copy files into your home directory (~).${RESET}"
-printf "%b" "${YELLOW}Continue? [y/N]: ${RESET}"
-read -r CONFIRM
-CONFIRM=${CONFIRM:-N}
-echo
+log "This will install config files into ~/.config and ~/scripts."
+log "Existing files are backed up first. Personal lists and variant selectors are kept if they already exist."
 
-if [ "$CONFIRM" != "y" ] && [ "$CONFIRM" != "Y" ]; then
-    echo -e "${RED}Aborted.${RESET}"
-    exit 1
+if [ "$DRY_RUN" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
+    printf "%b" "${YELLOW}Continue? [y/N]: ${RESET}"
+    read -r CONFIRM
+    CONFIRM=${CONFIRM:-N}
+    echo
+    if [ "$CONFIRM" != "y" ] && [ "$CONFIRM" != "Y" ]; then
+        err "Aborted."
+        exit 1
+    fi
 fi
 
-echo -e "${CYAN}Cloning ${TAG}...${RESET}"
+run() {
+    if [ "$DRY_RUN" -eq 1 ]; then
+        echo "DRY-RUN: $*"
+    else
+        "$@"
+    fi
+}
+
+log "Cloning ${TAG}..."
 rm -rf "$TMP_DIR"
 git clone --depth 1 --branch "$TAG" "$REPO_URL" "$TMP_DIR"
 
-# Prefer repo colors if present
 if [ -f "$TMP_DIR/scripts/variables/colors.sh" ]; then
     # shellcheck disable=SC1091
     . "$TMP_DIR/scripts/variables/colors.sh"
 fi
 
-echo -e "${CYAN}Copying files to home directory...${RESET}"
-rm -rf "$TMP_DIR/.git"
-cp -a "$TMP_DIR"/. "$HOME"/
+STAMP="$(date +%Y%m%d-%H%M%S)"
+BACKUP_DIR="${BACKUP_ROOT}/${STAMP}"
+run mkdir -p "$BACKUP_DIR"
+
+backup_if_exists() {
+    local src="$1"
+    if [ -e "$src" ]; then
+        local dest="${BACKUP_DIR}${src#$HOME}"
+        run mkdir -p "$(dirname "$dest")"
+        run cp -a "$src" "$dest"
+    fi
+}
+
+should_preserve() {
+    local rel="$1"
+    local dest="${HOME}/${rel}"
+    [ -f "$dest" ] || return 1
+    case "$rel" in
+        .config/fish/grind_projects.fish|\
+        .config/hypr/conf/animation.lua|\
+        .config/hypr/conf/decoration.lua|\
+        .config/hypr/conf/monitor.lua|\
+        .config/hypr/conf/layout.lua|\
+        .config/hypr/conf/keybinding.lua|\
+        .config/hypr/conf/windowrule.lua|\
+        .config/hypr/conf/environment.lua|\
+        .config/hypr/conf/window.lua|\
+        .config/hypr/conf/workspace.lua|\
+        .config/hypr/custom.lua)
+            return 0
+            ;;
+    esac
+    return 1
+}
+
+install_file() {
+    local rel="$1"
+    local src="${TMP_DIR}/${rel}"
+    local dest="${HOME}/${rel}"
+    [ -f "$src" ] || return 0
+    if should_preserve "$rel"; then
+        warn "Keeping existing ~/${rel}"
+        backup_if_exists "$dest"
+        return 0
+    fi
+    backup_if_exists "$dest"
+    run mkdir -p "$(dirname "$dest")"
+    run cp -a "$src" "$dest"
+}
+
+install_tree() {
+    local rel="$1"
+    local src="${TMP_DIR}/${rel}"
+    [ -d "$src" ] || return 0
+    while IFS= read -r -d '' file; do
+        local file_rel="${file#${TMP_DIR}/}"
+        install_file "$file_rel"
+    done < <(find "$src" -type f -print0)
+}
+
+log "Backing up and installing..."
+install_tree ".config/hypr"
+install_file "scripts/variables/colors.sh"
+install_file ".config/fish/grind.fish"
+install_file ".config/waybar/grind-module.json"
+
+# Keep a personal project list if the user already has one.
+if [ -f "${HOME}/.config/fish/grind_projects.fish" ]; then
+    warn "Keeping existing ~/.config/fish/grind_projects.fish"
+    backup_if_exists "${HOME}/.config/fish/grind_projects.fish"
+else
+    install_file ".config/fish/grind_projects.fish"
+fi
+
+# Do not wipe a fuller fish config: append the grind source when needed.
+FISH_CONFIG="${HOME}/.config/fish/config.fish"
+GRIND_SOURCE='source ~/.config/fish/grind.fish'
+if [ -f "$FISH_CONFIG" ]; then
+    backup_if_exists "$FISH_CONFIG"
+    if ! grep -Fqx "$GRIND_SOURCE" "$FISH_CONFIG"; then
+        if [ "$DRY_RUN" -eq 1 ]; then
+            echo "DRY-RUN: append grind source to ${FISH_CONFIG}"
+        else
+            printf '\n%s\n' "$GRIND_SOURCE" >> "$FISH_CONFIG"
+        fi
+    fi
+else
+    install_file ".config/fish/config.fish"
+fi
+
 rm -rf "$TMP_DIR"
 
 echo
-echo -e "${GREEN}Installed ${TAG} successfully!${RESET}"
+ok "Installed ${TAG} successfully."
+ok "Backup: ${BACKUP_DIR}"
