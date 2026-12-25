@@ -122,10 +122,15 @@ log "This will install config files into ~/.config and ~/scripts."
 log "Existing files are backed up first. Personal lists and variant selectors are kept if they already exist."
 
 if [ "$DRY_RUN" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
-    printf "%b" "${YELLOW}Continue? [y/N]: ${RESET}"
-    read -r CONFIRM
+    if [ ! -r /dev/tty ]; then
+        err "No terminal available for confirmation. Re-run with --yes."
+        exit 1
+    fi
+    printf "%b" "${YELLOW}Continue? [y/N]: ${RESET}" >/dev/tty
+    # curl | bash leaves stdin attached to the script pipe, so read the answer from the terminal.
+    read -r CONFIRM </dev/tty
     CONFIRM=${CONFIRM:-N}
-    echo
+    echo >/dev/tty
     if [ "$CONFIRM" != "y" ] && [ "$CONFIRM" != "Y" ]; then
         err "Aborted."
         exit 1

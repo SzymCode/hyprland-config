@@ -30,7 +30,7 @@ curl -fsSL https://raw.githubusercontent.com/SzymCode/hyprland-config/main/insta
 Pin a version, skip the prompt, or preview:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/SzymCode/hyprland-config/main/install.sh | bash -s -- lua 1.0.0 --yes
+curl -fsSL https://raw.githubusercontent.com/SzymCode/hyprland-config/main/install.sh | bash -s -- lua 1.1.1 --yes
 ./install.sh auto --dry-run
 ```
 
