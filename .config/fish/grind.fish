@@ -1,75 +1,61 @@
-
 # ==========================================
 # GRIND CONFIG — HYPRLAND + FISH
 # ==========================================
 
 source ~/.config/fish/grind_projects.fish
 
-# Wspólna funkcja uruchamiająca IDE
 function grind
-    set -l current_ws (hyprctl activeworkspace -j | jq -r '.id')
+    if test (count $argv) -eq 0
+        if not command -q hyprctl
+            echo "ERROR: hyprctl not found"
+            return 1
+        end
+
+        hyprctl eval "grind_detect()"
+        if test -s ~/.cache/hyprland-config/grind-map.txt
+            echo "Detected open projects:"
+            cat ~/.cache/hyprland-config/grind-map.txt
+        else
+            echo "No open IDE projects found"
+        end
+        return
+    end
+
     set -l executable $argv[1]
-    set -l class (string lower $argv[2])
+    set -l class $argv[2]
 
-    set -l project_count (count $GRIND_PROJECTS)
-
-    if test $project_count -eq 0
-        echo "BŁĄD: GRIND_PROJECTS jest puste!"
+    if test (count $argv) -lt 2
+        echo "Usage: grind                  detect open projects and show the widget"
+        echo "       grind <executable> <class>"
+        echo "  grind-c    open Cursor projects"
+        echo "  grind-a    open Antigravity projects"
         return 1
     end
 
-    for ws in (seq 3 10)
-        # Indeksowanie od 1, bez indeksu 0
-        set -l index (math "((($ws - 3) % $project_count) + 1)")
-        set -l project $GRIND_PROJECTS[$index]
-
-        if not test -d "$project"
-            echo "BŁĄD: Projekt nie istnieje: $project"
-            continue
-        end
-
-        echo "Workspace $ws -> $project"
-
-        hyprctl dispatch workspace $ws
-        $executable --new-window "$project" >/dev/null 2>&1 &
-
-        set -l attempts 0
-
-        while not hyprctl clients -j | jq -e \
-            --argjson ws $ws \
-            --arg cls $class \
-            '.[] | select(
-                .workspace.id == $ws and
-                (.class | ascii_downcase) == $cls
-            )' >/dev/null 2>&1
-
-            sleep 0.1
-            set attempts (math "$attempts + 1")
-
-            if test $attempts -ge 150
-                echo "Timeout: workspace $ws ($class)"
-                break
-            end
-        end
+    if not command -q $executable
+        echo "ERROR: command not found: $executable"
+        return 1
     end
 
-    hyprctl dispatch workspace $current_ws
+    if not command -q hyprctl
+        echo "ERROR: hyprctl not found"
+        return 1
+    end
+
+    set -l project_count (count $GRIND_PROJECTS)
+    if test $project_count -eq 0
+        echo "ERROR: GRIND_PROJECTS is empty!"
+        return 1
+    end
+
+    hyprctl eval "grind_open('$executable', '$class')"
 end
 
-
-# Zamknij wszystkie okna aplikacji
 function grind_close
-    set -l cls (string lower $argv[1])
-
-    for address in (hyprctl clients -j | jq -r \
-        --arg cls $cls \
-        '.[] | select((.class | ascii_downcase) == $cls) | .address')
-        hyprctl dispatch closewindow address:$address
-    end
+    set -l cls $argv[1]
+    hyprctl eval "grind_close('$cls')"
 end
 
-
-# CURSOR
 function grind-c
     grind cursor cursor
 end
@@ -78,8 +64,6 @@ function grind-cx
     grind_close cursor
 end
 
-
-# ANTIGRAVITY IDE
 function grind-a
     grind antigravity-ide antigravity-ide
 end

@@ -1,0 +1,41 @@
+name: channel-check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  compat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate channel files
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, sys
+          root = pathlib.Path(".")
+          compat = json.loads((root / "compat.json").read_text())
+          channel = compat.get("channel")
+          hypr = root / ".config" / "hypr"
+          confs = list(hypr.rglob("*.conf"))
+          luas = list(hypr.rglob("*.lua"))
+          if channel == "lua":
+              if confs:
+                  print("lua channel still contains .conf files:")
+                  for p in confs:
+                      print(" ", p)
+                  sys.exit(1)
+              if not luas:
+                  print("lua channel has no .lua files")
+                  sys.exit(1)
+          elif channel == "conf":
+              if luas:
+                  print("conf channel still contains .lua files:")
+                  for p in luas:
+                      print(" ", p)
+                  sys.exit(1)
+          else:
+              print("unknown channel", channel)
+              sys.exit(1)
+          print(f"channel {channel} ok")
+          PY

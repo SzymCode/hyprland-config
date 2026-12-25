@@ -3,6 +3,8 @@
 Personal **[Hyprland](https://hypr.land/)** config and related scripts.  
 Paths assume the config lives under `~`.
 
+This checkout is the **`lua`** channel and expects **ML4W** files already present in `~/.config/hypr` (`conf/autostart.lua`, `colors.lua`, `conf/ml4w.lua`, …). Machine-readable target: [`compat.json`](./compat.json).
+
 ## Release channels
 
 | Channel | Tag pattern   | Config format | Hyprland     |
@@ -10,13 +12,14 @@ Paths assume the config lives under `~`.
 | `conf`  | `conf/vX.Y.Z` | `.conf`       | **&lt; 0.55** |
 | `lua`   | `lua/vX.Y.Z`  | `.lua`        | **≥ 0.55**   |
 
-This checkout is the **`lua`** channel. Machine-readable target: [`compat.json`](./compat.json).
+`main` follows the **lua** channel. On Hyprland &lt; 0.55 install from a `conf` release.
 
 ## Installation
 
-Pick the channel that matches your Hyprland version — only the last argument changes:
-
 ```bash
+# Detect Hyprland version automatically
+curl -fsSL https://raw.githubusercontent.com/SzymCode/hyprland-config/main/install.sh | bash -s -- auto
+
 # Hyprland >= 0.55  (.lua)
 curl -fsSL https://raw.githubusercontent.com/SzymCode/hyprland-config/main/install.sh | bash -s -- lua
 
@@ -24,29 +27,38 @@ curl -fsSL https://raw.githubusercontent.com/SzymCode/hyprland-config/main/insta
 curl -fsSL https://raw.githubusercontent.com/SzymCode/hyprland-config/main/install.sh | bash -s -- conf
 ```
 
-Pin a version:
+Pin a version, skip the prompt, or preview:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/SzymCode/hyprland-config/main/install.sh | bash -s -- lua 1.0.0
-curl -fsSL https://raw.githubusercontent.com/SzymCode/hyprland-config/main/install.sh | bash -s -- conf 1.0.0
+curl -fsSL https://raw.githubusercontent.com/SzymCode/hyprland-config/main/install.sh | bash -s -- lua 1.0.0 --yes
+./install.sh auto --dry-run
 ```
 
-Or run a local checkout:
+The installer backs up overwritten files to `~/.local/share/hyprland-config/backups/`, copies only config paths, keeps an existing `grind_projects.fish` and variant selectors (`animation.lua`, `decoration.lua`, `monitor.lua`, …), and appends the grind source to `config.fish` when needed.
 
-```bash
-./install.sh lua
-./install.sh conf
-```
+## Keybindings
+
+| Bind | Action |
+|------|--------|
+| `SUPER + S` | flameshot |
+| `SUPER + V` | cliphist |
+| `SUPER + SHIFT + V` | toggle floating |
+| `ALT + Tab` | cycle windows |
+| `SUPER + ALT + C` / `A` | grind Cursor / Antigravity |
+| `SUPER + ALT + SHIFT + C` / `A` | close grind windows |
+| Super + \` | open grind panel |
+| `SUPER + SHIFT + D` | show `hyprctl configerrors` |
 
 ## Structure
 
-- `.config/hypr/` – Hyprland configuration (`.lua` on this channel)
-- `.config/fish/` – Grind helpers (open IDE windows across workspaces)
+- `.config/hypr/` – Hyprland Lua configuration
+- `.config/fish/` – Grind helpers
 - `scripts/` – Shared shell utilities
 
 ## Features
 
 - Workspace layouts, keybindings, window rules, monitors, animations
-- Blur-aware decorations + layer rules (waybar) and no-blur rules for browsers/office
-- Grind scripts to open Cursor / Antigravity across workspaces 3–10
-- `install.sh lua|conf` pulls the matching GitHub release into `$HOME`
+- Blur-aware decorations, waybar layer rules, no-blur rules for browsers/office
+- Battery-aware blur (off on battery, on when AC is online)
+- Lua grind + workspace swap (`grind` detects already open IDE projects and shows the waybar widget; `grind-c` / `grind-a` still launch them)
+- `install.sh auto|lua|conf` pulls the matching GitHub release
