@@ -1,0 +1,10 @@
+{
+  "custom/desk": {
+    "exec": "~/.config/hypr/scripts/desk-status.sh",
+    "return-type": "json",
+    "interval": 5,
+    "hide-empty-text": true,
+    "tooltip": true,
+    "on-click": "~/.config/hypr/scripts/desk-status.sh --toggle"
+  }
+}

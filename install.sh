@@ -219,6 +219,7 @@ install_tree ".config/hypr"
 install_file "scripts/variables/colors.sh"
 install_file ".config/fish/grind.fish"
 install_file ".config/waybar/grind-module.json"
+install_file ".config/waybar/desk-module.json"
 
 # Keep a personal project list if the user already has one.
 if [ -f "${HOME}/.config/fish/grind_projects.fish" ]; then

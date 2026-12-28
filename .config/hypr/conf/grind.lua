@@ -4,6 +4,7 @@ local HOME = os.getenv("HOME")
 local STATE_DIR = HOME .. "/.cache/hyprland-config"
 local STATE_FILE = STATE_DIR .. "/grind-windows"
 local MAP_FILE = STATE_DIR .. "/grind-map.txt"
+local JSON_FILE = STATE_DIR .. "/grind-state.json"
 local PROJECTS_FILE = HOME .. "/.config/fish/grind_projects.fish"
 
 local FIRST_WS = 3
@@ -103,6 +104,9 @@ local function refresh_waybar()
     hl.exec_cmd(HOME .. "/.config/hypr/scripts/grind-panel.py --daemon")
 end
 
+-- Assigned below, after the window helpers it needs.
+local write_state_json
+
 local function save_state(addresses, mapping_lines)
     ensure_state_dir()
     local sf = io.open(STATE_FILE, "w")
@@ -119,6 +123,7 @@ local function save_state(addresses, mapping_lines)
         end
         mf:close()
     end
+    write_state_json(addresses, mapping_lines)
     refresh_waybar()
 end
 
@@ -339,6 +344,63 @@ local function extract_project_label(win)
         return parts[#parts - 1]
     end
     return trim(title)
+end
+
+local function json_string(value)
+    local escaped = tostring(value or ""):gsub('[%c"\\]', function(ch)
+        if ch == '"' then
+            return '\\"'
+        elseif ch == "\\" then
+            return "\\\\"
+        elseif ch == "\n" then
+            return "\\n"
+        elseif ch == "\t" then
+            return "\\t"
+        end
+        return string.format("\\u%04x", string.byte(ch))
+    end)
+    return '"' .. escaped .. '"'
+end
+
+local function mapping_by_workspace(mapping_lines)
+    local by_ws = {}
+    for _, line in ipairs(mapping_lines) do
+        local ws, project = line:match("^(%d+)%s+(.+)$")
+        if ws and not by_ws[tonumber(ws)] then
+            by_ws[tonumber(ws)] = project
+        end
+    end
+    return by_ws
+end
+
+-- desk reads this file; grind-map.txt and grind-windows stay for the panel and waybar.
+write_state_json = function(addresses, mapping_lines)
+    local by_ws = mapping_by_workspace(mapping_lines)
+    local items = {}
+    for _, addr in ipairs(addresses) do
+        local win = hl.get_window("address:" .. addr)
+        local ws = window_workspace_id(win) or 0
+        local label = win and extract_project_label(win) or ""
+        local project = by_ws[ws] or label
+        local remote_host = label:match("%[SSH: ([^%]]+)%]")
+        items[#items + 1] = "{"
+            .. '"address":' .. json_string(addr)
+            .. ',"ws":' .. tostring(ws)
+            .. ',"class":' .. json_string(win and win.class or "")
+            .. ',"project":' .. json_string(project)
+            .. ',"label":' .. json_string(label)
+            .. ',"remote_host":' .. (remote_host and json_string(remote_host) or "null")
+            .. "}"
+    end
+    local body = '{"version":1,"updated_at":' .. tostring(os.time()) .. ',"windows":[' .. table.concat(items, ",") .. "]}\n"
+    local tmp = JSON_FILE .. ".tmp"
+    local f = io.open(tmp, "w")
+    if not f then
+        return
+    end
+    f:write(body)
+    f:close()
+    os.rename(tmp, JSON_FILE)
 end
 
 local function match_known_project(title, label, projects)
