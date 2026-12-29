@@ -27,8 +27,6 @@ pcall(require, "conf.ml4w")
 
 pcall(require, "hyprland-gui")
 
-require("conf.power")
-
 local custom = os.getenv("HOME") .. "/.config/hypr/custom.lua"
 local f = io.open(custom, "r")
 if f then

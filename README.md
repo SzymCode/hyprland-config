@@ -59,7 +59,7 @@ The installer backs up overwritten files to `~/.local/share/hyprland-config/back
 
 - Workspace layouts, keybindings, window rules, monitors, animations
 - Blur-aware decorations, waybar layer rules, no-blur rules for browsers/office
-- Battery-aware blur (off on battery, on when AC is online)
+- Blur stays on when the charger is disconnected
 - Lua grind + workspace swap (`grind` detects already open IDE projects and shows the waybar widget; `grind-c` / `grind-a` still launch them)
 - `install.sh auto|lua|conf` pulls the matching GitHub release
 
