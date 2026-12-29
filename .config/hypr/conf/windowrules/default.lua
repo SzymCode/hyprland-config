@@ -45,3 +45,35 @@ hl.window_rule({
     size = "640 420",
     no_anim = true,
 })
+
+hl.window_rule({
+    name = "helper-chat",
+    match = { class = "^(discord|vesktop|webcord|discord-canary|org.telegram.desktop|TelegramDesktop|signal|Signal)$" },
+    float = true,
+    center = true,
+    size = "1100 760",
+})
+
+hl.window_rule({
+    name = "picture-in-picture",
+    match = { title = [[^([Pp]icture[-\s]?[Ii]n[-\s]?[Pp]icture)(.*)$]] },
+    float = true,
+    pin = true,
+    center = true,
+})
+
+hl.window_rule({
+    name = "desktop-portal",
+    match = { class = "^(xdg-desktop-portal-gtk|xdg-desktop-portal-hyprland|org.freedesktop.impl.portal.desktop.gtk)$" },
+    float = true,
+    center = true,
+})
+
+hl.window_rule({
+    name = "scratch-terminal",
+    match = { class = "^desk-scratch$" },
+    workspace = "special:scratch",
+    float = true,
+    center = true,
+    size = "1200 720",
+})

@@ -1,0 +1,9 @@
+hypridle
+hyprlock
+flameshot
+hyprpicker
+brightnessctl
+playerctl
+kitty
+cliphist
+wl-clipboard

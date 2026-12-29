@@ -33,6 +33,23 @@ end
 
 -- Applications
 hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd("~/.config/ml4w/settings/terminal.sh"), { description = "Open the terminal" })
+
+local function toggle_scratch()
+    local windows = hl.get_windows() or {}
+    local found = false
+    for _, win in ipairs(windows) do
+        if win.class == "desk-scratch" then
+            found = true
+            break
+        end
+    end
+    if not found then
+        hl.exec_cmd(HYPRSCRIPTS .. "/scratch-terminal.sh")
+    end
+    hl.dispatch(hl.dsp.workspace.toggle_special("scratch"))
+end
+
+hl.bind(mainMod .. " + SHIFT + RETURN", toggle_scratch, { description = "Toggle scratchpad terminal" })
 hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("~/.config/ml4w/settings/browser.sh"), { description = "Open the browser" })
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd("nautilus"), { description = "Open the filemanager" })
 hl.bind(mainMod .. " + CTRL + E", hl.dsp.exec_cmd("~/.config/ml4w/settings/emojipicker.sh"), { description = "Open the emoji picker" })
@@ -108,8 +125,15 @@ hl.bind(mainMod .. " + SHIFT + V", hl.dsp.window.float({ action = "toggle" }), {
 hl.bind(mainMod .. " + CTRL + T", hl.dsp.exec_cmd("~/.config/waybar/themeswitcher.sh"), { description = "Open waybar theme switcher" })
 hl.bind(mainMod .. " + CTRL + S", hl.dsp.exec_cmd("flatpak run com.ml4w.settings"), { description = "Open ML4W Dotfiles Settings app" })
 hl.bind(mainMod .. " + ALT + G", hl.dsp.exec_cmd(HYPRSCRIPTS .. "/gamemode.sh"), { description = "Toggle game mode" })
-hl.bind(mainMod .. " + CTRL + L", hl.dsp.exec_cmd("~/.config/hypr/scripts/power.sh lock"), { description = "Launch Hyprshade" })
-hl.bind(mainMod .. " + SHIFT + H", hl.dsp.exec_cmd(HYPRSCRIPTS .. "/hyprshade.sh"), { description = "Start wlogout" })
+hl.bind(mainMod .. " + CTRL + L", hl.dsp.exec_cmd("~/.config/hypr/scripts/power.sh lock"), { description = "Lock screen" })
+hl.bind(mainMod .. " + SHIFT + H", hl.dsp.exec_cmd(HYPRSCRIPTS .. "/hyprshade.sh"), { description = "Toggle Hyprshade" })
+hl.bind("switch:on:Lid Switch", function()
+    hl.exec_cmd("sh -c 'pidof hyprlock >/dev/null || hyprlock'")
+    hl.exec_cmd("~/.config/hypr/scripts/panel-blank.sh off")
+end, { locked = true, description = "Lock screen and blank the display when the lid closes" })
+hl.bind("switch:off:Lid Switch", function()
+    hl.exec_cmd("~/.config/hypr/scripts/panel-blank.sh on")
+end, { locked = true, description = "Restore the display when the lid opens" })
 hl.bind("CTRL + Tab", hl.dsp.exec_cmd("~/.config/ml4w/scripts/focus.sh"), { description = "Open Select Window Menu" })
 hl.bind("CTRL + ALT + T", hl.dsp.exec_cmd("~/.config/ml4w/themes/themes.sh"), { description = "Open Select Window Menu" })
 
@@ -176,8 +200,8 @@ hl.bind("XF86Tools", hl.dsp.exec_cmd("flatpak run com.ml4w.settings"), { descrip
 hl.bind("code:238", hl.dsp.exec_cmd("brightnessctl -d smc::kbd_backlight s +10"))
 hl.bind("code:237", hl.dsp.exec_cmd("brightnessctl -d smc::kbd_backlight s 10-"))
 
-hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("kitty"))
-hl.bind(mainMod .. " + C", hl.dsp.exec_cmd("cursor"))
-hl.bind(mainMod .. " + P", hl.dsp.exec_cmd("hyprpicker"))
+hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("kitty"), { description = "Open kitty" })
+hl.bind(mainMod .. " + C", hl.dsp.exec_cmd("cursor"), { description = "Open Cursor" })
+hl.bind(mainMod .. " + P", hl.dsp.exec_cmd("hyprpicker"), { description = "Pick a color" })
 hl.bind(mainMod .. " + S", hl.dsp.exec_cmd("flameshot gui"), { description = "Screenshot" })
 hl.bind(mainMod .. " + ALT + S", hl.dsp.exec_cmd("flameshot gui"), { description = "Screenshot" })

@@ -1,5 +1,7 @@
 -- -----------------------------------------------------
 -- Input
+-- Shared defaults. Per-device touchpad names live in
+-- ~/.config/hypr/input-devices.lua on each machine.
 -- -----------------------------------------------------
 
 hl.config({
@@ -16,17 +18,7 @@ hl.config({
         touchpad = {
             natural_scroll = false,
             scroll_factor = 1.0,
-            disable_while_typing = false,
+            disable_while_typing = true,
         },
     },
-})
-
-hl.device({
-    name = "etps/2-elantech-touchpad",
-    accel_profile = "custom 1.0 0.0 1.3",
-})
-
-hl.device({
-    name = "pnp0c50:00-04f3:30aa-touchpad",
-    accel_profile = "custom 1.0 0.0 1.3",
 })

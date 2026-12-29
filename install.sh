@@ -119,7 +119,8 @@ log "Release:  ${TAG}"
 log "Target:   ${HOME}"
 echo
 log "This will install config files into ~/.config and ~/scripts."
-log "Existing files are backed up first. Personal lists and variant selectors are kept if they already exist."
+log "Existing files are backed up first. Machine files are kept if they already exist:"
+log "  grind_projects.fish, input-devices.lua, monitor.lua, and other variant selectors."
 
 if [ "$DRY_RUN" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
     if [ ! -r /dev/tty ]; then
@@ -154,6 +155,10 @@ if [ -f "$TMP_DIR/scripts/variables/colors.sh" ]; then
     . "$TMP_DIR/scripts/variables/colors.sh"
 fi
 
+if [ -f "$TMP_DIR/packages.txt" ]; then
+    log "Runtime packages for overlay binds: $(tr '\n' ' ' < "$TMP_DIR/packages.txt")"
+fi
+
 STAMP="$(date +%Y%m%d-%H%M%S)"
 BACKUP_DIR="${BACKUP_ROOT}/${STAMP}"
 run mkdir -p "$BACKUP_DIR"
@@ -173,6 +178,7 @@ should_preserve() {
     [ -f "$dest" ] || return 1
     case "$rel" in
         .config/fish/grind_projects.fish|\
+        .config/hypr/input-devices.lua|\
         .config/hypr/conf/animation.lua|\
         .config/hypr/conf/decoration.lua|\
         .config/hypr/conf/monitor.lua|\
@@ -220,6 +226,72 @@ install_file "scripts/variables/colors.sh"
 install_file ".config/fish/grind.fish"
 install_file ".config/waybar/grind-module.json"
 install_file ".config/waybar/desk-module.json"
+if [ "$CHANNEL" = "lua" ]; then
+    install_file ".config/waybar/workspace-click.sh"
+    install_file ".config/waybar/workspaces-lua.json"
+    if [ "$DRY_RUN" -eq 0 ] && [ -f "${HOME}/.config/waybar/workspace-click.sh" ]; then
+        chmod +x "${HOME}/.config/waybar/workspace-click.sh"
+    fi
+fi
+
+# Hyprland Lua cannot use Waybar's legacy hyprland/workspaces activate path.
+if [ "$CHANNEL" = "lua" ] && [ -d "${HOME}/.config/waybar/themes" ]; then
+    WS_INCLUDE='~/.config/waybar/workspaces-lua.json'
+    while IFS= read -r -d '' theme; do
+        if ! grep -q 'hyprland/workspaces\|ext/workspaces\|modules.json' "$theme"; then
+            continue
+        fi
+        backup_if_exists "$theme"
+        if [ "$DRY_RUN" -eq 1 ]; then
+            echo "DRY-RUN: switch ${theme} to ext/workspaces"
+            continue
+        fi
+        python3 - "$theme" "$WS_INCLUDE" <<'PY'
+import pathlib, sys
+path = pathlib.Path(sys.argv[1])
+include = sys.argv[2]
+text = path.read_text()
+if include not in text:
+    needle = '"~/.config/waybar/modules.json"'
+    if needle in text:
+        text = text.replace(needle, needle + ',\n        "' + include + '"', 1)
+    elif '"include"' in text:
+        text = text.replace('"include": [', '"include": [\n        "' + include + '",', 1)
+text = text.replace('"hyprland/workspaces"', '"ext/workspaces"')
+path.write_text(text)
+PY
+    done < <(find "${HOME}/.config/waybar/themes" -type f -name config -print0)
+fi
+
+# Put the desk module on Waybar themes that already show grind.
+DESK_INCLUDE='~/.config/waybar/desk-module.json'
+if [ -d "${HOME}/.config/waybar/themes" ]; then
+    while IFS= read -r -d '' theme; do
+        if ! grep -q 'custom/grind' "$theme"; then
+            continue
+        fi
+        backup_if_exists "$theme"
+        if [ "$DRY_RUN" -eq 1 ]; then
+            echo "DRY-RUN: wire custom/desk into ${theme}"
+            continue
+        fi
+        python3 - "$theme" "$DESK_INCLUDE" <<'PY'
+import pathlib, sys
+path = pathlib.Path(sys.argv[1])
+include = sys.argv[2]
+text = path.read_text()
+if include not in text:
+    needle = '"~/.config/waybar/modules.json"'
+    if needle in text:
+        text = text.replace(needle, needle + ',\n        "' + include + '"', 1)
+    elif '"include"' in text:
+        text = text.replace('"include": [', '"include": [\n        "' + include + '",', 1)
+if '"custom/desk"' not in text and '"custom/grind"' in text:
+    text = text.replace('"custom/grind"', '"custom/grind",\n        "custom/desk"', 1)
+path.write_text(text)
+PY
+    done < <(find "${HOME}/.config/waybar/themes" -type f -name config -print0)
+fi
 
 # Keep a personal project list if the user already has one.
 if [ -f "${HOME}/.config/fish/grind_projects.fish" ]; then

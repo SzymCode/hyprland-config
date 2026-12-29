@@ -1,0 +1,31 @@
+{
+  "ext/workspaces": {
+    "on-scroll-down": "~/.config/waybar/workspace-click.sh e+1",
+    "on-scroll-up": "~/.config/waybar/workspace-click.sh e-1",
+    "on-click": "activate",
+    "active-only": false,
+    "all-outputs": true,
+    "sort-by-name": true,
+    "sort-by-id": false,
+    "sort-by-coordinates": false,
+    "format": "{name}",
+    "format-icons": {
+      "urgent": "",
+      "active": "",
+      "default": ""
+    }
+  },
+  "hyprland/workspaces": {
+    "on-scroll-down": "~/.config/waybar/workspace-click.sh e+1",
+    "on-scroll-up": "~/.config/waybar/workspace-click.sh e-1",
+    "on-click": "~/.config/waybar/workspace-click.sh {id}",
+    "active-only": false,
+    "all-outputs": true,
+    "format": "{}",
+    "format-icons": {
+      "urgent": "",
+      "active": "",
+      "default": ""
+    }
+  }
+}

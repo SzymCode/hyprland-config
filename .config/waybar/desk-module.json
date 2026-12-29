@@ -3,8 +3,10 @@
     "exec": "~/.config/hypr/scripts/desk-status.sh",
     "return-type": "json",
     "interval": 5,
-    "hide-empty-text": true,
+    "signal": 8,
+    "hide-empty-text": false,
     "tooltip": true,
-    "on-click": "~/.config/hypr/scripts/desk-status.sh --toggle"
+    "on-click": "~/.config/hypr/scripts/desk-status.sh --toggle",
+    "on-click-right": "~/.config/hypr/scripts/desk-status.sh --unlocked"
   }
 }

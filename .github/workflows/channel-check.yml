@@ -19,10 +19,12 @@ jobs:
           hypr = root / ".config" / "hypr"
           confs = list(hypr.rglob("*.conf"))
           luas = list(hypr.rglob("*.lua"))
+          session_confs = {hypr / "hypridle.conf", hypr / "hyprlock.conf"}
           if channel == "lua":
-              if confs:
+              unexpected = [p for p in confs if p not in session_confs]
+              if unexpected:
                   print("lua channel still contains .conf files:")
-                  for p in confs:
+                  for p in unexpected:
                       print(" ", p)
                   sys.exit(1)
               if not luas:

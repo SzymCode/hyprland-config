@@ -34,7 +34,17 @@ curl -fsSL https://raw.githubusercontent.com/SzymCode/hyprland-config/main/insta
 ./install.sh auto --dry-run
 ```
 
-The installer backs up overwritten files to `~/.local/share/hyprland-config/backups/`, copies only config paths, keeps an existing `grind_projects.fish` and variant selectors (`animation.lua`, `decoration.lua`, `monitor.lua`, …), and appends the grind source to `config.fish` when needed.
+The installer backs up overwritten files to `~/.local/share/hyprland-config/backups/`, copies only config paths, and appends the grind source to `config.fish` when needed.
+
+Machine files stay outside the shared default and are kept when they already exist:
+
+- `~/.config/hypr/input-devices.lua` — touchpad device names
+- `~/.config/fish/grind_projects.fish` — personal grind project list
+- `~/.config/hypr/conf/monitor.lua` — selected monitor profile, including this laptop's `eDP-1` `1920x1080@144`
+
+Shared `input.lua` keeps generic touchpad settings such as `disable_while_typing`. Shared `conf/monitor.lua` stays on `default.lua` (`preferred`).
+
+Overlay binds need the packages in [`packages.txt`](./packages.txt): `hypridle`, `hyprlock`, `flameshot`, `hyprpicker`, `brightnessctl`, `playerctl`, `kitty`, `cliphist`, `wl-clipboard`.
 
 ## Keybindings
 
@@ -48,18 +58,31 @@ The installer backs up overwritten files to `~/.local/share/hyprland-config/back
 | `SUPER + ALT + SHIFT + C` / `A` | close grind windows |
 | Super + \` | open grind panel |
 | `SUPER + SHIFT + D` | show `hyprctl configerrors` |
+| `SUPER + CTRL + L` | lock screen |
+| `SUPER + SHIFT + RETURN` | scratchpad terminal |
+| `SUPER + P` | pick a color |
+| `SUPER + T` | open kitty |
+| `SUPER + C` | open Cursor |
+| lid close | lock screen and blank the display |
+| lid open | restore the display |
 
 ## Structure
 
 - `.config/hypr/` – Hyprland Lua configuration
 - `.config/fish/` – Grind helpers
+- `.config/waybar/` – Grind/desk modules and Lua workspace switching
 - `scripts/` – Shared shell utilities
+- `packages.txt` – Packages required by overlay binds
 
 ## Features
 
 - Workspace layouts, keybindings, window rules, monitors, animations
 - Blur-aware decorations, waybar layer rules, no-blur rules for browsers/office
-- Blur stays on when the charger is disconnected
+- Blur stays on when the charger is disconnected, including after GTK claims the background-effect protocol
+- Gaps `2` / `3`, touchpad disabled while typing, lid close locks the session and blanks the panel with brightness 0
+- Session idle/lock timeouts keep DPMS on and blank the panel with brightness 0, floating helper windows, scratchpad terminal that follows the ML4W terminal
+- Optional laptop panel profile `eDP-1` `1920x1080@144`; the shared monitor default remains `preferred`
+- Installer copies `hypridle.conf` / `hyprlock.conf`, wires `custom/desk` into Waybar themes that already show grind, and on the Lua channel switches Waybar workspaces to `ext/workspaces`
 - Lua grind + workspace swap (`grind` detects already open IDE projects and shows the waybar widget; `grind-c` / `grind-a` still launch them)
 - `install.sh auto|lua|conf` pulls the matching GitHub release
 
@@ -76,8 +99,10 @@ This repo provides the Hyprland side:
   `windows[]` with `address`, `ws`, `class`, `project`, `label`, `remote_host`); `grind-map.txt`
   and `grind-windows` keep their old format for the panel and waybar.
 - `.config/waybar/desk-module.json` shows remote mode, running jobs and pending approvals
-  (script linked by desk as `~/.config/hypr/scripts/desk-status.sh`). Add `"custom/desk"` to
-  your bar's modules and include the JSON file next to `grind-module.json`.
+  (script linked by desk as `~/.config/hypr/scripts/desk-status.sh`). Left click toggles remote
+  mode immediately. Right click toggles unlocked mode without screen lock. While the mode is off,
+  phone commands stay blocked. The module stays visible while remote mode is off. The installer
+  adds `"custom/desk"` to Waybar themes that already include `custom/grind`.
 
 Install it with `~/projects/hyprland-desk/install.sh` (links, example configs, user units; nothing is
 enabled). Decisions, risk levels and the command table are in the hyprland-desk README; remote access setup
