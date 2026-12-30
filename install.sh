@@ -226,6 +226,7 @@ install_file "scripts/variables/colors.sh"
 install_file ".config/fish/grind.fish"
 install_file ".config/waybar/grind-module.json"
 install_file ".config/waybar/desk-module.json"
+install_file ".config/waybar/recording-module.json"
 if [ "$CHANNEL" = "lua" ]; then
     install_file ".config/waybar/workspace-click.sh"
     install_file ".config/waybar/workspaces-lua.json"
@@ -253,6 +254,19 @@ if [ "$CHANNEL" = "lua" ] && [ -x "/opt/astrill/astrill" ]; then
     if systemctl -q is-enabled astrill-reconnect.service 2>/dev/null; then
         warn "The packaged Astrill unit cannot open the display. Disable it: sudo systemctl disable astrill-reconnect.service"
     fi
+fi
+
+# Astrill preloads a library that makes file(1) crash on every run.
+if [ -s /etc/ld.so.preload ] && grep -q liblsp /etc/ld.so.preload; then
+    install_file ".local/bin/file"
+    install_file ".local/bin/xdg-mime"
+fi
+
+# The timer stays off until "backup.sh setup" creates the repository.
+if [ "$CHANNEL" = "lua" ]; then
+    install_file ".config/systemd/user/home-backup.service"
+    install_file ".config/systemd/user/home-backup.timer"
+    run systemctl --user daemon-reload || warn "systemctl --user daemon-reload failed"
 fi
 
 # Hyprland Lua cannot use Waybar's legacy hyprland/workspaces activate path.
@@ -284,8 +298,7 @@ PY
     done < <(find "${HOME}/.config/waybar/themes" -type f -name config -print0)
 fi
 
-# Put the desk module on Waybar themes that already show grind.
-DESK_INCLUDE='~/.config/waybar/desk-module.json'
+# Put the desk and recording modules on Waybar themes that already show grind.
 if [ -d "${HOME}/.config/waybar/themes" ]; then
     while IFS= read -r -d '' theme; do
         if ! grep -q 'custom/grind' "$theme"; then
@@ -293,22 +306,23 @@ if [ -d "${HOME}/.config/waybar/themes" ]; then
         fi
         backup_if_exists "$theme"
         if [ "$DRY_RUN" -eq 1 ]; then
-            echo "DRY-RUN: wire custom/desk into ${theme}"
+            echo "DRY-RUN: wire custom/desk and custom/recording into ${theme}"
             continue
         fi
-        python3 - "$theme" "$DESK_INCLUDE" <<'PY'
+        python3 - "$theme" <<'PY'
 import pathlib, sys
 path = pathlib.Path(sys.argv[1])
-include = sys.argv[2]
 text = path.read_text()
-if include not in text:
-    needle = '"~/.config/waybar/modules.json"'
-    if needle in text:
-        text = text.replace(needle, needle + ',\n        "' + include + '"', 1)
-    elif '"include"' in text:
-        text = text.replace('"include": [', '"include": [\n        "' + include + '",', 1)
-if '"custom/desk"' not in text and '"custom/grind"' in text:
-    text = text.replace('"custom/grind"', '"custom/grind",\n        "custom/desk"', 1)
+for name, after in (("desk", "grind"), ("recording", "desk")):
+    include = f"~/.config/waybar/{name}-module.json"
+    if include not in text:
+        needle = '"~/.config/waybar/modules.json"'
+        if needle in text:
+            text = text.replace(needle, needle + ',\n        "' + include + '"', 1)
+        elif '"include"' in text:
+            text = text.replace('"include": [', '"include": [\n        "' + include + '",', 1)
+    if f'"custom/{name}"' not in text:
+        text = text.replace(f'"custom/{after}"', f'"custom/{after}",\n        "custom/{name}"', 1)
 path.write_text(text)
 PY
     done < <(find "${HOME}/.config/waybar/themes" -type f -name config -print0)

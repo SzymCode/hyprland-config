@@ -48,9 +48,10 @@ end
 -- Start hypridle with the session even when ML4W autostart is customized.
 hl.exec_cmd("~/.config/hypr/scripts/hypridle-session.sh")
 
--- Both start once per session; later config loads leave them running.
+-- These start once per session; later config loads leave them running.
 hl.exec_cmd("~/.config/hypr/scripts/night.sh start")
 hl.exec_cmd("~/.config/hypr/scripts/session.py daemon")
+hl.exec_cmd("~/.config/hypr/scripts/ram-watch.sh")
 
 -- hypridle reads hypridle.conf at start; reload must restart it.
 hl.on("config.reloaded", function()

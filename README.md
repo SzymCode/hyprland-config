@@ -44,7 +44,7 @@ Machine files stay outside the shared default and are kept when they already exi
 
 Shared `input.lua` keeps generic touchpad settings such as `disable_while_typing`. Shared `conf/monitor.lua` stays on `default.lua` (`preferred`).
 
-Overlay binds need the packages in [`packages.txt`](./packages.txt): `hypridle`, `hyprlock`, `flameshot`, `hyprpicker`, `brightnessctl`, `playerctl`, `kitty`, `cliphist`, `wl-clipboard`, `rofi`, `grim`, `slurp`, `imagemagick`, `tesseract` with the `pol` and `eng` data, `wf-recorder`, `hyprsunset`, `jq`, `libnotify`.
+Overlay binds need the packages in [`packages.txt`](./packages.txt): `hypridle`, `hyprlock`, `flameshot`, `hyprpicker`, `brightnessctl`, `playerctl`, `kitty`, `cliphist`, `wl-clipboard`, `rofi`, `grim`, `slurp`, `imagemagick`, `tesseract` with the `pol` and `eng` data, `wf-recorder`, `hyprsunset`, `jq`, `libnotify`, `restic`.
 
 ## Keybindings
 
@@ -77,7 +77,8 @@ Overlay binds need the packages in [`packages.txt`](./packages.txt): `hypridle`,
 - `.config/hypr/` – Hyprland Lua configuration
 - `.config/fish/` – Grind helpers
 - `.config/waybar/` – Grind/desk modules and Lua workspace switching
-- `scripts/` – Shared shell utilities
+- `scripts/` – Shared shell utilities and `check-scripts.py`, which finds shortcuts to missing scripts (CI runs it; `--installed` checks this computer)
+- `.local/bin/`, `.config/systemd/user/` – Wrappers and user units
 - `packages.txt` – Packages required by overlay binds
 
 ## Features
@@ -96,8 +97,27 @@ Overlay binds need the packages in [`packages.txt`](./packages.txt): `hypridle`,
 - With the Astrill VPN client installed, `astrill-resume.service` asks a running Astrill to reconnect after sleep
 - Open Cursor / Antigravity project windows are saved and reopened on the same workspaces after a restart (`scripts/session.py`)
 - Night mode: 4500 K from 20:00 to 7:00 (`hyprsunset.conf`)
-- Recordings go to `~/Videos/Recordings`
+- Recordings go to `~/Videos/Recordings`; a red dot in Waybar shows the time, and a click on it stops any recording
+- A warning with the biggest projects and programs when less than 10% of memory is free (`scripts/ram-watch.sh`)
+- Encrypted daily backup with restic, off until it is [set up](#backup)
+- With Astrill installed, small wrappers in `~/.local/bin` keep `file` from crashing on every clipboard copy
 - `install.sh auto|lua|conf` pulls the matching GitHub release
+
+## Backup
+
+```bash
+~/.config/hypr/scripts/backup.sh setup sftp:my-server:backups/laptop   # or a path on an external disk
+~/.config/hypr/scripts/backup.sh run
+~/.config/hypr/scripts/backup.sh restic snapshots
+~/.config/hypr/scripts/backup.sh restic restore latest --target ~/restored --include ~/.ssh
+```
+
+`setup` creates the repository, a random password in `~/.config/hyprland-config/backup-password` and a timer that runs daily at 20:00.
+**Keep a copy of that password outside this computer.** Without it the backup cannot be opened.
+
+It covers `~/projects`, `~/.config`, `~/.ssh`, keyrings, documents and package lists, without `node_modules`, build output, browser
+and IDE caches or IDE chat history. Add more paths with `BACKUP_EXTRA` in `~/.config/hyprland-config/backup.env`.
+It keeps 7 daily, 4 weekly and 6 monthly copies, and shows a notification after 3 days without a successful one.
 
 ## Desk
 

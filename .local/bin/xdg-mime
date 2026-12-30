@@ -1,0 +1,8 @@
+#!/bin/sh
+# wl-copy asks xdg-mime for the file type, and xdg-mime calls /usr/bin/file by its full path.
+# See ~/.local/bin/file: without Astrill's preload list file(1) does not crash.
+if [ "${1:-} ${2:-}" = "query filetype" ] && [ -s /etc/ld.so.preload ] && command -v bwrap >/dev/null 2>&1 \
+    && bwrap --dev-bind / / --ro-bind /dev/null /etc/ld.so.preload /usr/bin/true 2>/dev/null; then
+    exec bwrap --dev-bind / / --ro-bind /dev/null /etc/ld.so.preload /usr/bin/xdg-mime "$@"
+fi
+exec /usr/bin/xdg-mime "$@"

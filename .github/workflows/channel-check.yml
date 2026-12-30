@@ -41,3 +41,9 @@ jobs:
               sys.exit(1)
           print(f"channel {channel} ok")
           PY
+      - name: Check script references
+        run: python3 scripts/check-scripts.py
+      - name: Check shell scripts
+        run: |
+          git ls-files '*.sh' .local/bin | xargs -n1 bash -n
+          git ls-files '*.sh' .local/bin | xargs shellcheck -S warning -e SC2034,SC2088

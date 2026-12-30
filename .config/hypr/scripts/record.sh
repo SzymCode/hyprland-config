@@ -38,9 +38,12 @@ say -t 2000 "Recording started" "Press the same shortcut to stop"
 wf-recorder "${args[@]}" -f "$file" >/dev/null 2>&1 &
 pid=$!
 printf '%s %s\n' "$pid" "$file" > "$STATE"
+bar() { pkill -RTMIN+9 -x waybar || true; }
+bar
 code=0
 wait "$pid" || code=$?
 rm -f "$STATE"
+bar
 if [ -s "$file" ]; then
     say "Recording saved" "$file"
 else

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Astrill preloads liblsp.so into every process. Its exit handler calls shmdt, which the seccomp
+# sandbox of file(1) kills, so every run left a core dump. Hide the preload list and keep the sandbox.
+if [ -s /etc/ld.so.preload ] && command -v bwrap >/dev/null 2>&1 \
+    && bwrap --dev-bind / / --ro-bind /dev/null /etc/ld.so.preload /usr/bin/true 2>/dev/null; then
+    exec bwrap --dev-bind / / --ro-bind /dev/null /etc/ld.so.preload /usr/bin/file "$@"
+fi
+exec /usr/bin/file "$@"

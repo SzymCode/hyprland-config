@@ -1,0 +1,13 @@
+[Unit]
+Description=Encrypted backup of projects and settings
+StartLimitIntervalSec=3h
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/hypr/scripts/backup.sh run
+Nice=15
+IOSchedulingClass=idle
+# The network or the server may not be reachable right after boot.
+Restart=on-failure
+RestartSec=15min

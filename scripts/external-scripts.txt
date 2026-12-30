@@ -1,0 +1,18 @@
+# Scripts used by this config but installed by something else. check-scripts.py rejects anything not listed.
+# ML4W
+~/.config/hypr/scripts/gamemode.sh
+~/.config/hypr/scripts/keybindings.sh
+~/.config/hypr/scripts/launcher.sh
+~/.config/hypr/scripts/loadconfig.sh
+~/.config/hypr/scripts/power.sh
+~/.config/hypr/scripts/toggle-animations.sh
+~/.config/ml4w/settings/browser.sh
+~/.config/ml4w/settings/calculator.sh
+~/.config/ml4w/settings/emojipicker.sh
+~/.config/ml4w/settings/terminal.sh
+~/.config/ml4w/themes/themes.sh
+~/.config/waybar/launch.sh
+~/.config/waybar/themeswitcher.sh
+~/.config/waybar/toggle.sh
+# hyprland-desk
+~/.config/hypr/scripts/desk-status.sh

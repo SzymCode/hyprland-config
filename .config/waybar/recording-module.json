@@ -1,0 +1,11 @@
+{
+  "custom/recording": {
+    "exec": "~/.config/hypr/scripts/record-status.sh",
+    "return-type": "json",
+    "interval": 2,
+    "signal": 9,
+    "hide-empty-text": true,
+    "tooltip": true,
+    "on-click": "~/.config/hypr/scripts/record-status.sh stop"
+  }
+}
