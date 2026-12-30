@@ -7,3 +7,14 @@ playerctl
 kitty
 cliphist
 wl-clipboard
+rofi
+grim
+slurp
+imagemagick
+tesseract
+tesseract-data-pol
+tesseract-data-eng
+wf-recorder
+hyprsunset
+jq
+libnotify

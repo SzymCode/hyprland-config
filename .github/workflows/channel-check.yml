@@ -19,7 +19,7 @@ jobs:
           hypr = root / ".config" / "hypr"
           confs = list(hypr.rglob("*.conf"))
           luas = list(hypr.rglob("*.lua"))
-          session_confs = {hypr / "hypridle.conf", hypr / "hyprlock.conf"}
+          session_confs = {hypr / "hypridle.conf", hypr / "hyprlock.conf", hypr / "hyprsunset.conf"}
           if channel == "lua":
               unexpected = [p for p in confs if p not in session_confs]
               if unexpected:

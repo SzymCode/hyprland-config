@@ -234,6 +234,27 @@ if [ "$CHANNEL" = "lua" ]; then
     fi
 fi
 
+# ML4W starts the swaync binary while D-Bus activates swaync.service, so two copies fight.
+AUTOSTART="${HOME}/.config/hypr/conf/autostart.lua"
+if [ "$CHANNEL" = "lua" ] && grep -Eq '^[[:space:]]*hl\.exec_cmd\("swaync"\)' "$AUTOSTART" 2>/dev/null; then
+    backup_if_exists "$AUTOSTART"
+    if [ "$DRY_RUN" -eq 1 ]; then
+        echo "DRY-RUN: start swaync through swaync.service in ${AUTOSTART}"
+    else
+        sed -i -E 's/^([[:space:]]*)hl\.exec_cmd\("swaync"\)/\1hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP \&\& systemctl --user start swaync.service")/' "$AUTOSTART"
+    fi
+fi
+
+# Only for machines with the Astrill VPN client.
+if [ "$CHANNEL" = "lua" ] && [ -x "/opt/astrill/astrill" ]; then
+    install_file ".config/systemd/user/astrill-resume.service"
+    run systemctl --user daemon-reload || warn "systemctl --user daemon-reload failed"
+    run systemctl --user enable --now astrill-resume.service || warn "Could not enable astrill-resume.service"
+    if systemctl -q is-enabled astrill-reconnect.service 2>/dev/null; then
+        warn "The packaged Astrill unit cannot open the display. Disable it: sudo systemctl disable astrill-reconnect.service"
+    fi
+fi
+
 # Hyprland Lua cannot use Waybar's legacy hyprland/workspaces activate path.
 if [ "$CHANNEL" = "lua" ] && [ -d "${HOME}/.config/waybar/themes" ]; then
     WS_INCLUDE='~/.config/waybar/workspaces-lua.json'

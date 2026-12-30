@@ -44,14 +44,20 @@ Machine files stay outside the shared default and are kept when they already exi
 
 Shared `input.lua` keeps generic touchpad settings such as `disable_while_typing`. Shared `conf/monitor.lua` stays on `default.lua` (`preferred`).
 
-Overlay binds need the packages in [`packages.txt`](./packages.txt): `hypridle`, `hyprlock`, `flameshot`, `hyprpicker`, `brightnessctl`, `playerctl`, `kitty`, `cliphist`, `wl-clipboard`.
+Overlay binds need the packages in [`packages.txt`](./packages.txt): `hypridle`, `hyprlock`, `flameshot`, `hyprpicker`, `brightnessctl`, `playerctl`, `kitty`, `cliphist`, `wl-clipboard`, `rofi`, `grim`, `slurp`, `imagemagick`, `tesseract` with the `pol` and `eng` data, `wf-recorder`, `hyprsunset`, `jq`, `libnotify`.
 
 ## Keybindings
 
 | Bind | Action |
 |------|--------|
 | `SUPER + S` | flameshot |
-| `SUPER + V` | cliphist |
+| `SUPER + V` | clipboard history with image previews (`Alt + D` delete entry, `Alt + X` clear all) |
+| `SUPER + SHIFT + S` | select an area and copy its text (OCR) |
+| `SUPER + ALT + R` | start / stop screen recording |
+| `SUPER + ALT + SHIFT + R` | record a selected area |
+| `SUPER + SHIFT + N` | toggle night mode |
+| `SUPER + ALT + P` | reopen saved projects |
+| `SUPER + 1`…`0` | open workspace; again on the current one returns to the previous |
 | `SUPER + SHIFT + V` | toggle floating |
 | `ALT + Tab` | cycle windows |
 | `SUPER + ALT + C` / `A` | grind Cursor / Antigravity |
@@ -63,7 +69,7 @@ Overlay binds need the packages in [`packages.txt`](./packages.txt): `hypridle`,
 | `SUPER + P` | pick a color |
 | `SUPER + T` | open kitty |
 | `SUPER + C` | open Cursor |
-| lid close | lock screen and blank the display |
+| lid close | lock screen and blank the display (desk unlocked remote mode: blank only) |
 | lid open | restore the display |
 
 ## Structure
@@ -78,12 +84,19 @@ Overlay binds need the packages in [`packages.txt`](./packages.txt): `hypridle`,
 
 - Workspace layouts, keybindings, window rules, monitors, animations
 - Blur-aware decorations, waybar layer rules, no-blur rules for browsers/office
-- Blur stays on when the charger is disconnected, including after GTK claims the background-effect protocol
-- Gaps `2` / `3`, touchpad disabled while typing, lid close locks the session and blanks the panel with brightness 0
-- Session idle/lock timeouts keep DPMS on and blank the panel with brightness 0, floating helper windows, scratchpad terminal that follows the ML4W terminal
+- Refresh rate, blur and shadows stay the same when the charger is disconnected, including after GTK claims the background-effect protocol
+- Gaps `2` / `3`, touchpad disabled while typing, lid close locks the session and blanks the panel with brightness 0; in desk's remote mode the closed lid does not suspend, and in its unlocked mode it does not lock either
+- Idle: dim to 10% after 8 min, lock after 10, blank with brightness 0 after 11, suspend after 30 min on battery or 2 h on the charger. The lid, hypridle and desk's `/ekran` share one saved brightness (`scripts/panel-blank.sh`)
+- A key or the mouse wakes a panel that is off through DPMS
+- Floating helper windows, scratchpad terminal that follows the ML4W terminal
 - Optional laptop panel profile `eDP-1` `1920x1080@144`; the shared monitor default remains `preferred`
 - Installer copies `hypridle.conf` / `hyprlock.conf`, wires `custom/desk` into Waybar themes that already show grind, and on the Lua channel switches Waybar workspaces to `ext/workspaces`
 - Lua grind + workspace swap (`grind` detects already open IDE projects and shows the waybar widget; `grind-c` / `grind-a` still launch them)
+- Installer makes ML4W start `swaync` through its user service, so D-Bus does not launch a second copy
+- With the Astrill VPN client installed, `astrill-resume.service` asks a running Astrill to reconnect after sleep
+- Open Cursor / Antigravity project windows are saved and reopened on the same workspaces after a restart (`scripts/session.py`)
+- Night mode: 4500 K from 20:00 to 7:00 (`hyprsunset.conf`)
+- Recordings go to `~/Videos/Recordings`
 - `install.sh auto|lua|conf` pulls the matching GitHub release
 
 ## Desk

@@ -1,0 +1,13 @@
+[Unit]
+Description=Reconnect Astrill after sleep
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionPathExists=/opt/astrill/astrill
+
+[Service]
+ExecStart=%h/.config/hypr/scripts/astrill-resume.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

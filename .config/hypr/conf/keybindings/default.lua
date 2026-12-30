@@ -5,7 +5,6 @@
 
 local mainMod = "SUPER"
 local HYPRSCRIPTS = os.getenv("HOME") .. "/.config/hypr/scripts"
-local SCRIPTS = os.getenv("HOME") .. "/.config/ml4w/scripts"
 
 local function zoom_by(delta)
     local current = hl.get_config("cursor.zoom_factor") or 1
@@ -110,37 +109,20 @@ end, { repeating = true, description = "Cycle windows backwards" })
 -- Actions
 hl.bind(mainMod .. " + CTRL + R", hl.dsp.exec_cmd("hyprctl reload"), { description = "Reload Hyprland configuration" })
 hl.bind(mainMod .. " + SHIFT + A", hl.dsp.exec_cmd(HYPRSCRIPTS .. "/toggle-animations.sh"), { description = "Toggle animations" })
-hl.bind(mainMod .. " + CTRL + Q", hl.dsp.exec_cmd("~/.config/ml4w/scripts/wlogout.sh"), { description = "Start wlogout" })
-hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd("~/.config/hypr/scripts/waypaper.sh --random"), { description = "Change the wallpaper" })
-hl.bind(mainMod .. " + CTRL + W", hl.dsp.exec_cmd("~/.config/hypr/scripts/waypaper.sh"), { description = "Open wallpaper selector" })
-hl.bind(mainMod .. " + ALT + W", hl.dsp.exec_cmd(HYPRSCRIPTS .. "/wallpaper-automation.sh"), { description = "Start random wallpaper script" })
 hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("~/.config/hypr/scripts/launcher.sh"), { description = "Open application launcher" })
 hl.bind(mainMod .. " + CTRL + K", hl.dsp.exec_cmd(HYPRSCRIPTS .. "/keybindings.sh"), { description = "Show keybindings" })
 hl.bind(mainMod .. " + SHIFT + B", hl.dsp.exec_cmd("~/.config/waybar/launch.sh"), { description = "Reload waybar" })
 hl.bind(mainMod .. " + CTRL + B", hl.dsp.exec_cmd("~/.config/waybar/toggle.sh"), { description = "Toggle waybar" })
 hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd(HYPRSCRIPTS .. "/loadconfig.sh"), { description = "Reload hyprland config" })
 hl.bind(mainMod .. " + SHIFT + D", show_config_errors, { description = "Show Hyprland config errors" })
-hl.bind(mainMod .. " + V", hl.dsp.exec_cmd(SCRIPTS .. "/cliphist.sh"), { description = "Open clipboard manager" })
+hl.bind(mainMod .. " + V", hl.dsp.exec_cmd(HYPRSCRIPTS .. "/clipboard.sh"), { description = "Open clipboard history" })
 hl.bind(mainMod .. " + SHIFT + V", hl.dsp.window.float({ action = "toggle" }), { description = "Toggle floating" })
 hl.bind(mainMod .. " + CTRL + T", hl.dsp.exec_cmd("~/.config/waybar/themeswitcher.sh"), { description = "Open waybar theme switcher" })
-hl.bind(mainMod .. " + CTRL + S", hl.dsp.exec_cmd("flatpak run com.ml4w.settings"), { description = "Open ML4W Dotfiles Settings app" })
 hl.bind(mainMod .. " + ALT + G", hl.dsp.exec_cmd(HYPRSCRIPTS .. "/gamemode.sh"), { description = "Toggle game mode" })
 hl.bind(mainMod .. " + CTRL + L", hl.dsp.exec_cmd("~/.config/hypr/scripts/power.sh lock"), { description = "Lock screen" })
-hl.bind(mainMod .. " + SHIFT + H", hl.dsp.exec_cmd(HYPRSCRIPTS .. "/hyprshade.sh"), { description = "Toggle Hyprshade" })
-hl.bind("switch:on:Lid Switch", function()
-    hl.exec_cmd("sh -c 'pidof hyprlock >/dev/null || hyprlock'")
-    hl.exec_cmd("~/.config/hypr/scripts/panel-blank.sh off")
-end, { locked = true, description = "Lock screen and blank the display when the lid closes" })
-hl.bind("switch:off:Lid Switch", function()
-    hl.exec_cmd("~/.config/hypr/scripts/panel-blank.sh on")
-end, { locked = true, description = "Restore the display when the lid opens" })
-hl.bind("CTRL + Tab", hl.dsp.exec_cmd("~/.config/ml4w/scripts/focus.sh"), { description = "Open Select Window Menu" })
+hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd("~/.config/hypr/scripts/lid.sh close"), { locked = true, description = "Lock screen and blank the display when the lid closes" })
+hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("~/.config/hypr/scripts/lid.sh open"), { locked = true, description = "Restore the display when the lid opens" })
 hl.bind("CTRL + ALT + T", hl.dsp.exec_cmd("~/.config/ml4w/themes/themes.sh"), { description = "Open Select Window Menu" })
-
--- Sidepad (SUPER+S is flameshot)
-hl.bind(mainMod .. " + CTRL + right", hl.dsp.exec_cmd("~/.config/ml4w/scripts/sidepad.sh"), { description = "Open Sidepad" })
-hl.bind(mainMod .. " + CTRL + left", hl.dsp.exec_cmd("~/.config/ml4w/scripts/sidepad.sh --hide"), { description = "Close Sidepad" })
-hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("~/.config/ml4w/scripts/sidepad.sh --select"), { description = "Select Sidepad" })
 
 -- Grind
 hl.bind(mainMod .. " + ALT + C", function() grind_open("cursor", "cursor") end, { description = "Grind Cursor projects" })
@@ -150,18 +132,24 @@ hl.bind(mainMod .. " + ALT + SHIFT + A", function() grind_close("antigravity-ide
 hl.bind(mainMod .. " + code:49", hl.dsp.exec_cmd(HYPRSCRIPTS .. "/grind-panel.py"), { description = "Open grind panel" })
 
 -- Workspaces
+-- Only the keys go back and forth: binds.workspace_back_and_forth would also bounce grind, Waybar and desk.
+local function focus_or_back(id)
+    local current = hl.get_active_workspace()
+    hl.dispatch(hl.dsp.focus({ workspace = current and current.id == id and "previous" or id }))
+end
+
 for i = 1, 10 do
     local key = i % 10 -- 10 -> 0
-    hl.bind(mainMod .. " + " .. key, hl.dsp.focus({ workspace = i }), { description = "Open workspace " .. i })
+    hl.bind(mainMod .. " + " .. key, function() focus_or_back(i) end, { description = "Open workspace " .. i })
     hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }), { description = "Move active window to workspace " .. i })
     hl.bind(mainMod .. " + CTRL + " .. key, function() move_workspace_windows(i) end, { description = "Move all windows to workspace " .. i })
     hl.bind(mainMod .. " + CTRL + SHIFT + " .. key, function() swap_workspaces(i) end, { description = "Swap workspace " .. i })
 end
 
-hl.bind(mainMod .. " + minus", hl.dsp.focus({ workspace = 11 }), { description = "Open workspace 11" })
-hl.bind(mainMod .. " + equal", hl.dsp.focus({ workspace = 12 }), { description = "Open workspace 12" })
-hl.bind(mainMod .. " + bracketleft", hl.dsp.focus({ workspace = 13 }), { description = "Open workspace 13" })
-hl.bind(mainMod .. " + bracketright", hl.dsp.focus({ workspace = 14 }), { description = "Open workspace 14" })
+hl.bind(mainMod .. " + minus", function() focus_or_back(11) end, { description = "Open workspace 11" })
+hl.bind(mainMod .. " + equal", function() focus_or_back(12) end, { description = "Open workspace 12" })
+hl.bind(mainMod .. " + bracketleft", function() focus_or_back(13) end, { description = "Open workspace 13" })
+hl.bind(mainMod .. " + bracketright", function() focus_or_back(14) end, { description = "Open workspace 14" })
 
 hl.bind(mainMod .. " + SHIFT + minus", hl.dsp.window.move({ workspace = 11 }), { description = "Move active window to workspace 11" })
 hl.bind(mainMod .. " + SHIFT + equal", hl.dsp.window.move({ workspace = 12 }), { description = "Move active window to workspace 12" })
@@ -183,8 +171,8 @@ hl.bind("mouse:276", hl.dsp.focus({ workspace = "e+1" }), { description = "Mouse
 hl.bind(mainMod .. " + CTRL + down", hl.dsp.focus({ workspace = "empty" }), { description = "Open the next empty workspace" })
 
 -- Fn keys
-hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl -q s +10%"), { description = "Increase brightness by 10%" })
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -q s 10%-"), { description = "Reduce brightness by 10%" })
+hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl -q s +10%"), { locked = true, repeating = true, description = "Increase brightness by 10%" })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -q s 10%-"), { locked = true, repeating = true, description = "Reduce brightness by 10%" })
 hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true, description = "Increase volume by 5%" })
 hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), { locked = true, repeating = true, description = "Reduce volume by 5%" })
 hl.bind("XF86AudioMute", hl.dsp.exec_cmd("pactl set-sink-mute @DEFAULT_SINK@ toggle"), { description = "Toggle mute" })
@@ -195,7 +183,6 @@ hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { description = 
 hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("pactl set-source-mute @DEFAULT_SOURCE@ toggle"), { description = "Toggle microphone" })
 hl.bind("XF86Calculator", hl.dsp.exec_cmd("~/.config/ml4w/settings/calculator.sh"), { description = "Open calculator" })
 hl.bind("XF86ScreenSaver", hl.dsp.exec_cmd("hyprlock"), { description = "Open screenlock" })
-hl.bind("XF86Tools", hl.dsp.exec_cmd("flatpak run com.ml4w.settings"), { description = "Open ML4W Dotfiles Settings app" })
 
 hl.bind("code:238", hl.dsp.exec_cmd("brightnessctl -d smc::kbd_backlight s +10"))
 hl.bind("code:237", hl.dsp.exec_cmd("brightnessctl -d smc::kbd_backlight s 10-"))
@@ -204,4 +191,9 @@ hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("kitty"), { description = "Open kitty
 hl.bind(mainMod .. " + C", hl.dsp.exec_cmd("cursor"), { description = "Open Cursor" })
 hl.bind(mainMod .. " + P", hl.dsp.exec_cmd("hyprpicker"), { description = "Pick a color" })
 hl.bind(mainMod .. " + S", hl.dsp.exec_cmd("flameshot gui"), { description = "Screenshot" })
+hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd(HYPRSCRIPTS .. "/ocr.sh"), { description = "Copy text from a screen area" })
+hl.bind(mainMod .. " + ALT + R", hl.dsp.exec_cmd(HYPRSCRIPTS .. "/record.sh"), { description = "Start or stop screen recording" })
+hl.bind(mainMod .. " + ALT + SHIFT + R", hl.dsp.exec_cmd(HYPRSCRIPTS .. "/record.sh area"), { description = "Start or stop recording a screen area" })
+hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd(HYPRSCRIPTS .. "/night.sh toggle"), { description = "Toggle warm night colors" })
+hl.bind(mainMod .. " + ALT + P", hl.dsp.exec_cmd(HYPRSCRIPTS .. "/session.py restore"), { description = "Reopen projects from the previous session" })
 hl.bind(mainMod .. " + ALT + S", hl.dsp.exec_cmd("flameshot gui"), { description = "Screenshot" })
